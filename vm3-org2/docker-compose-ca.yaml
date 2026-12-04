@@ -1,0 +1,18 @@
+services:
+  ca.org2:
+    image: hyperledger/fabric-ca:1.5.17
+    container_name: ca.org2
+    command: sh -c 'fabric-ca-server start -b admin:adminpw -d'
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca-org2
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=8054
+      - FABRIC_CA_SERVER_CSR_HOSTS=localhost,10.10.0.4
+    ports:
+      - 10.10.0.4:8054:8054
+    volumes:
+      - ./fabric-ca-server:/etc/hyperledger/fabric-ca-server
+    mem_limit: 256m
+    restart: unless-stopped
+
