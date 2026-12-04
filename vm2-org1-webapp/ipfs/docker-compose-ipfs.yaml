@@ -1,0 +1,29 @@
+services:
+  ipfs:
+    container_name: ipfs
+    image: ipfs/kubo:v0.32.1
+    mem_limit: 256m
+    environment:
+      - LIBP2P_FORCE_PNET=1
+    volumes:
+      - ./data:/data/ipfs
+      - ./export:/export
+      - ./swarm.key:/data/ipfs/swarm.key:ro
+    ports:
+      - "4001:4001/tcp"
+      - "4001:4001/udp"
+      - "8080:8080"
+    restart: unless-stopped
+
+  ipfs-webui-proxy:
+    container_name: ipfs-webui-proxy
+    image: nginx:alpine
+    mem_limit: 32m
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "5001:80"
+    depends_on:
+      - ipfs
+    restart: unless-stopped
+
