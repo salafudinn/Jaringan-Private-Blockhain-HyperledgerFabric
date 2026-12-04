@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'org1_peers'
+    static_configs:
+      - targets: ['10.10.0.3:9444', '10.10.0.3:9445', '10.10.0.3:9446']
+
+  - job_name: 'org2_peers'
+    static_configs:
+      - targets: ['10.10.0.4:9444', '10.10.0.4:9445', '10.10.0.4:9446']
+
+  - job_name: 'org3_peers'
+    static_configs:
+      - targets: ['peer0.org3.example.com:9444', 'peer1.org3.example.com:9445', 'peer2.org3.example.com:9446']
+
