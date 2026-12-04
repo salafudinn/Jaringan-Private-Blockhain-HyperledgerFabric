@@ -1,0 +1,124 @@
+{
+  "name": "medical-network",
+  "version": "1.0.0",
+  "client": {
+    "tlsEnable": true,
+    "adminCredential": {
+      "id": "exploreradmin",
+      "password": "exploreradminpw"
+    },
+    "enableAuthentication": false,
+    "organization": "Org1MSP",
+    "connection": {
+      "timeout": {
+        "peer": {
+          "endorser": "300"
+        },
+        "orderer": "300"
+      }
+    }
+  },
+  "channels": {
+    "medicalchannel": {
+      "peers": {
+        "peer0.org1.example.com": {},
+        "peer1.org1.example.com": {},
+        "peer2.org1.example.com": {},
+        "peer0.org2.example.com": {},
+        "peer1.org2.example.com": {},
+        "peer2.org2.example.com": {},
+        "peer0.org3.example.com": {},
+        "peer1.org3.example.com": {},
+        "peer2.org3.example.com": {}
+      }
+    }
+  },
+  "organizations": {
+    "Org1MSP": {
+      "mspid": "Org1MSP",
+      "fullpath": true,
+      "adminPrivateKey": {
+        "path": "/tmp/crypto/msp/keystore/<KEYSTORE_SK_FILE>"
+      },
+      "signedCert": {
+        "path": "/tmp/crypto/msp/signcerts/cert.pem"
+      },
+      "peers": [
+        "peer0.org1.example.com",
+        "peer1.org1.example.com",
+        "peer2.org1.example.com"
+      ]
+    },
+    "Org2MSP": {
+      "mspid": "Org2MSP",
+      "peers": [
+        "peer0.org2.example.com",
+        "peer1.org2.example.com",
+        "peer2.org2.example.com"
+      ]
+    },
+    "Org3MSP": {
+      "mspid": "Org3MSP",
+      "peers": [
+        "peer0.org3.example.com",
+        "peer1.org3.example.com",
+        "peer2.org3.example.com"
+      ]
+    }
+  },
+  "peers": {
+    "peer0.org1.example.com": {
+      "url": "grpcs://peer0.org1.example.com:7051",
+      "tlsCACerts": { "path": "/tmp/crypto/org1-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer0.org1.example.com" }
+    },
+    "peer1.org1.example.com": {
+      "url": "grpcs://peer1.org1.example.com:7151",
+      "tlsCACerts": { "path": "/tmp/crypto/org1-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer1.org1.example.com" }
+    },
+    "peer2.org1.example.com": {
+      "url": "grpcs://peer2.org1.example.com:7251",
+      "tlsCACerts": { "path": "/tmp/crypto/org1-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer2.org1.example.com" }
+    },
+    "peer0.org2.example.com": {
+      "url": "grpcs://peer0.org2.example.com:7051",
+      "tlsCACerts": { "path": "/tmp/crypto/org2-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer0.org2.example.com" }
+    },
+    "peer1.org2.example.com": {
+      "url": "grpcs://peer1.org2.example.com:7151",
+      "tlsCACerts": { "path": "/tmp/crypto/org2-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer1.org2.example.com" }
+    },
+    "peer2.org2.example.com": {
+      "url": "grpcs://peer2.org2.example.com:7251",
+      "tlsCACerts": { "path": "/tmp/crypto/org2-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer2.org2.example.com" }
+    },
+    "peer0.org3.example.com": {
+      "url": "grpcs://peer0.org3.example.com:7051",
+      "tlsCACerts": { "path": "/tmp/crypto/org3-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer0.org3.example.com" }
+    },
+    "peer1.org3.example.com": {
+      "url": "grpcs://peer1.org3.example.com:7151",
+      "tlsCACerts": { "path": "/tmp/crypto/org3-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer1.org3.example.com" }
+    },
+    "peer2.org3.example.com": {
+      "url": "grpcs://peer2.org3.example.com:7251",
+      "tlsCACerts": { "path": "/tmp/crypto/org3-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "peer2.org3.example.com" }
+    }
+  },
+  "orderers": {
+    "orderer.example.com": {
+      "url": "grpcs://orderer.example.com:7050",
+      "tlsCACerts": { "path": "/tmp/crypto/orderer-tls-ca.crt" },
+      "grpcOptions": { "ssl-target-name-override": "orderer.example.com" }
+    }
+  }
+}
+

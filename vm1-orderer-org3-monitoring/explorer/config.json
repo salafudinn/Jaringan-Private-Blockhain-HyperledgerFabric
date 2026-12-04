@@ -1,0 +1,10 @@
+{
+  "network-configs": {
+    "medical-network": {
+      "name": "medical-network",
+      "profile": "./connection-profile/medical-network.json"
+    }
+  },
+  "license": "Apache-2.0"
+}
+

@@ -1,0 +1,64 @@
+volumes:
+  pgdata: null
+  walletstore: null
+
+networks:
+  explorer_net:
+    name: explorer_net
+  net_orderer:
+    external: true
+  fabric_net:
+    external: true
+
+services:
+  explorerdb.mynetwork.com:
+    container_name: explorerdb.mynetwork.com
+    image: ghcr.io/hyperledger-labs/explorer-db:latest
+    mem_limit: 256m
+    environment:
+      - DATABASE_DATABASE=fabricexplorer
+      - DATABASE_USERNAME=hppoc
+      - DATABASE_PASSWORD=password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - explorer_net
+    restart: unless-stopped
+
+  explorer.mynetwork.com:
+    container_name: explorer.mynetwork.com
+    image: ghcr.io/hyperledger-labs/explorer:latest
+    mem_limit: 512m
+    environment:
+      - DATABASE_HOST=explorerdb.mynetwork.com
+      - DATABASE_DATABASE=fabricexplorer
+      - DATABASE_USERNAME=hppoc
+      - DATABASE_PASSWD=password
+      - LOG_LEVEL_APP=info
+      - LOG_LEVEL_DB=info
+      - LOG_LEVEL_CONSOLE=info
+      - LOG_CONSOLE_STDOUT=true
+      - DISCOVERY_AS_LOCALHOST=false
+    extra_hosts:
+      - peer0.org1.example.com:10.10.0.3
+      - peer1.org1.example.com:10.10.0.3
+      - peer2.org1.example.com:10.10.0.3
+      - peer0.org2.example.com:10.10.0.4
+      - peer1.org2.example.com:10.10.0.4
+      - peer2.org2.example.com:10.10.0.4
+    volumes:
+      - ./config.json:/opt/explorer/app/platform/fabric/config.json
+      - ./connection-profile:/opt/explorer/app/platform/fabric/connection-profile
+      - ./crypto:/tmp/crypto
+      - ./wallet:/opt/explorer/wallet
+      - ./FabricGateway.js:/opt/explorer/app/platform/fabric/gateway/FabricGateway.js
+    ports:
+      - 8081:8080
+    depends_on:
+      - explorerdb.mynetwork.com
+    networks:
+      - explorer_net
+      - net_orderer
+      - fabric_net
+    restart: unless-stopped
+
