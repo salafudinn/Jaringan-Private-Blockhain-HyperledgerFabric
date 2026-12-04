@@ -1,0 +1,20 @@
+{
+  "name": "webapp",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["hyperledger-fabric", "ipfs", "supply-chain", "blockchain"],
+  "author": "",
+  "license": "ISC",
+  "description": "SupplyChain Ledger Web App with Hyperledger Fabric Gateway & IPFS",
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@hyperledger/fabric-gateway": "^1.11.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  }
+}
+
