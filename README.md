@@ -2,13 +2,6 @@
 
 Repository ini berisi kode sumber, konfigurasi Docker Compose, monitoring, serta panduan lengkap (**end-to-end**) pembangunan jaringan blockchain **Hyperledger Fabric 3.1.5** multi-organisasi (**3 Organisasi, 9 Peer, Raft Orderer**) yang terintegrasi dengan **IPFS Private Swarm** (`LIBP2P_FORCE_PNET=1`) untuk penyimpanan dokumen off-chain dan deteksi manipulasi data (*tamper detection*) berbasis hash **SHA-256**.
 
-> [!WARNING]
-> **Catatan Keamanan Repository Publik:**
-> - Seluruh IP publik VPS dan hostname spesifik telah disamarkan menggunakan placeholder (`<IP_PUBLIK_VM1>`, `<IP_PUBLIK_VM2>`, `<IP_PUBLIK_VM3>`).
-> - Kredensial yang tercantum (`adminpw`, `password`, dll.) hanya ditujukan untuk lingkungan lab/edukasi. **Ganti seluruh kredensial** sebelum deployment produksi.
-> - File sensitif seperti private key (`*_sk`, `server.key`), `swarm.key`, database CA, dan `node_modules` sudah dikecualikan melalui `.gitignore`.
-
----
 
 ## Struktur Repository
 
