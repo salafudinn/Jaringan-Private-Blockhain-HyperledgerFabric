@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SupplyChain Ledger — Hyperledger Fabric & IPFS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f4f6f9; font-size: 0.92rem; }
+    .hash-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
+    .table td, .table th { vertical-align: middle; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom">
+  <div class="container-fluid px-4">
+    <span class="navbar-brand fw-semibold mb-0">
+      <i class="bi bi-shield-lock me-2"></i>SupplyChain Ledger
+    </span>
+    <div class="d-flex flex-wrap gap-2">
+      <span class="badge text-bg-secondary">Channel: medicalchannel</span>
+      <span class="badge text-bg-secondary">Chaincode: supplychain</span>
+      <span class="badge text-bg-success">Org1MSP · 9 Peers · IPFS PNet</span>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 py-4">
+  <div id="alertBox"></div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-semibold py-3">
+          <i class="bi bi-plus-square me-2"></i>Registrasi Item Baru (On-Chain + IPFS)
+        </div>
+        <div class="card-body">
+          <form id="createForm">
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small text-muted mb-1">Item ID</label>
+                <input type="text" class="form-control form-control-sm" name="itemId" placeholder="ITEM-002" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small text-muted mb-1">SKU</label>
+                <input type="text" class="form-control form-control-sm" name="sku" placeholder="SKU-AMOX-500" required>
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small text-muted mb-1">Nama Barang</label>
+              <input type="text" class="form-control form-control-sm" name="name" placeholder="Amoxicillin 500mg" required>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <label class="form-label small text-muted mb-1">Qty</label>
+                <input type="number" class="form-control form-control-sm" name="quantity" value="100" min="1" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label small text-muted mb-1">Unit</label>
+                <input type="text" class="form-control form-control-sm" name="unit" value="box" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label small text-muted mb-1">Lokasi Asal</label>
+                <input type="text" class="form-control form-control-sm" name="origin" value="Jakarta" required>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small text-muted mb-1">Dokumen Pendukung (IPFS + SHA-256)</label>
+              <input type="file" class="form-control form-control-sm" name="file">
+              <div class="form-text">File disimpan ke IPFS private swarm; SHA-256 dicatat di blockchain.</div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm w-100" id="createBtn">
+              <i class="bi bi-check2-circle me-1"></i>Submit ke Blockchain
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="fw-semibold"><i class="bi bi-journal-text me-2"></i>Data Ledger Blockchain</span>
+          <div class="d-flex gap-2">
+            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Cari ID / Nama / Org..." style="width: 200px;">
+            <button class="btn btn-outline-secondary btn-sm" onclick="loadItems()">
+              <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Item</th>
+                  <th>Qty & Lokasi</th>
+                  <th>Owner & Status</th>
+                  <th>IPFS CID / SHA-256</th>
+                  <th class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="itemsBody">
+                <tr><td colspan="5" class="text-center py-4 text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Verifikasi Integritas / Tamper Detection -->
+<div class="modal fade" id="verifyModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold"><i class="bi bi-patch-check me-2"></i>Validasi & Deteksi Perubahan Data — <span id="verifyItemId"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">
+          Upload dokumen untuk dihitung ulang hash SHA-256-nya dan dibandingkan dengan catatan permanen di ledger Hyperledger Fabric serta isi file pada IPFS.
+        </p>
+        <form id="verifyForm" class="mb-3">
+          <input type="hidden" id="verifyHiddenId">
+          <div class="input-group input-group-sm">
+            <input type="file" class="form-control" id="verifyFile" required>
+            <button class="btn btn-dark" type="submit"><i class="bi bi-search me-1"></i>Cek Integritas</button>
+          </div>
+        </form>
+        <div id="verifyResult"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Audit History -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold"><i class="bi bi-clock-history me-2"></i>Audit Trail Ledger — <span id="historyItemId"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Waktu</th>
+                <th>TxID</th>
+                <th>Owner</th>
+                <th>Lokasi</th>
+                <th>Status</th>
+                <th>IPFS CID / SHA-256</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Transfer -->
+<div class="modal fade" id="transferModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form id="transferForm" class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Transfer Kepemilikan — <span id="transferItemId"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="transferHiddenId">
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Organisasi Tujuan</label>
+          <select class="form-select form-select-sm" name="newOwnerOrg" required>
+            <option value="Org1MSP">Org1MSP</option>
+            <option value="Org2MSP">Org2MSP</option>
+            <option value="Org3MSP">Org3MSP</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Lokasi Baru</label>
+          <input type="text" class="form-control form-control-sm" name="newLocation" placeholder="Gudang Bandung" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Dokumen Berita Acara (Opsional)</label>
+          <input type="file" class="form-control form-control-sm" name="file">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary btn-sm">Submit Transfer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Update Status -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form id="statusForm" class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Update Status — <span id="statusItemId"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="statusHiddenId">
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Status Baru</label>
+          <select class="form-select form-select-sm" name="status" required>
+            <option value="IN_TRANSIT">IN_TRANSIT</option>
+            <option value="DELIVERED">DELIVERED</option>
+            <option value="VERIFIED">VERIFIED</option>
+            <option value="QUARANTINED">QUARANTINED</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Lokasi Saat Ini</label>
+          <input type="text" class="form-control form-control-sm" name="location" placeholder="RSUD Surabaya" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Dokumen Pendukung (Opsional)</label>
+          <input type="file" class="form-control form-control-sm" name="file">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary btn-sm">Simpan Status</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let allItems = [];
+
+function showAlert(msg, type = 'success') {
+  document.getElementById('alertBox').innerHTML = `
+    <div class="alert alert-${type} alert-dismissible fade show py-2 small" role="alert">
+      ${msg}
+      <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+    </div>`;
+}
+
+function shortStr(s, n = 14) {
+  if (!s) return '-';
+  return s.length > n * 2 ? s.slice(0, n) + '...' + s.slice(-6) : s;
+}
+
+function renderItems() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const rows = allItems.filter(x =>
+    (x.itemId || '').toLowerCase().includes(q) ||
+    (x.name || '').toLowerCase().includes(q) ||
+    (x.ownerOrg || '').toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('itemsBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">Belum ada data.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(item => `
+    <tr>
+      <td>
+        <div class="fw-semibold">${item.itemId}</div>
+        <div class="text-muted small">${item.name} (${item.sku})</div>
+      </td>
+      <td>
+        <div>${item.quantity} ${item.unit}</div>
+        <div class="text-muted small"><i class="bi bi-geo-alt"></i> ${item.currentLocation}</div>
+      </td>
+      <td>
+        <span class="badge text-bg-light border text-dark">${item.ownerOrg}</span>
+        <span class="badge text-bg-primary">${item.status}</span>
+      </td>
+      <td>
+        <div class="hash-text">
+          ${item.ipfsCid && (item.ipfsCid.startsWith('Qm') || item.ipfsCid.startsWith('bafy'))
+            ? `<a href="/api/ipfs/${item.ipfsCid}" target="_blank" title="${item.ipfsCid}">CID: ${shortStr(item.ipfsCid, 10)}</a>`
+            : `<span class="text-muted">CID: ${shortStr(item.ipfsCid, 10)}</span>`}
+        </div>
+        <div class="hash-text text-muted" title="${item.docHash || ''}">SHA: ${shortStr(item.docHash, 10)}</div>
+      </td>
+      <td class="text-end">
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-success" onclick="openVerify('${item.itemId}')" title="Verifikasi Integritas"><i class="bi bi-shield-check"></i> Verify</button>
+          <button class="btn btn-outline-secondary" onclick="openHistory('${item.itemId}')" title="Riwayat"><i class="bi bi-clock-history"></i></button>
+          <button class="btn btn-outline-primary" onclick="openTransfer('${item.itemId}')" title="Transfer"><i class="bi bi-arrow-left-right"></i></button>
+          <button class="btn btn-outline-dark" onclick="openStatus('${item.itemId}')" title="Update Status"><i class="bi bi-pencil-square"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadItems() {
+  try {
+    const res = await fetch('/api/items');
+    allItems = await res.json();
+    renderItems();
+  } catch (e) {
+    showAlert('Gagal memuat data: ' + e.message, 'danger');
+  }
+}
+
+document.getElementById('searchInput').addEventListener('input', renderItems);
+
+document.getElementById('createForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('createBtn');
+  btn.disabled = true;
+  try {
+    const fd = new FormData(e.target);
+    const res = await fetch('/api/items', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showAlert(`Item <b>${data.itemId}</b> berhasil dicatat ke blockchain.`);
+    e.target.reset();
+    loadItems();
+  } catch (err) {
+    showAlert('Gagal: ' + err.message, 'danger');
+  } finally { btn.disabled = false; }
+});
+
+function openVerify(id) {
+  document.getElementById('verifyItemId').textContent = id;
+  document.getElementById('verifyHiddenId').value = id;
+  document.getElementById('verifyFile').value = '';
+  document.getElementById('verifyResult').innerHTML = '';
+  new bootstrap.Modal('#verifyModal').show();
+}
+
+document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('verifyHiddenId').value;
+  const fd = new FormData();
+  fd.append('file', document.getElementById('verifyFile').files[0]);
+  const resEl = document.getElementById('verifyResult');
+  resEl.innerHTML = '<div class="text-muted small">Memverifikasi hash dengan ledger...</div>';
+  try {
+    const res = await fetch(`/api/items/${encodeURIComponent(id)}/verify`, { method: 'POST', body: fd });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error);
+
+    const badge = d.fileMatch
+      ? `<div class="alert alert-success py-2 mb-3"><i class="bi bi-check-circle-fill me-2"></i><strong>VALID — Data Asli</strong>. SHA-256 dokumen cocok 100% dengan catatan ledger blockchain.</div>`
+      : `<div class="alert alert-danger py-2 mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i><strong>TERDETEKSI PERUBAHAN DATA (TAMPERED)</strong>. SHA-256 dokumen tidak sesuai dengan catatan ledger blockchain!</div>`;
+
+    resEl.innerHTML = badge + `
+      <table class="table table-sm table-bordered mb-0">
+        <tr><th style="width:180px">On-Chain SHA-256</th><td class="hash-text">${d.blockchainDocHash || '-'}</td></tr>
+        <tr><th>Uploaded SHA-256</th><td class="hash-text ${d.fileMatch ? 'text-success' : 'text-danger fw-semibold'}">${d.uploadedHash || '-'}</td></tr>
+        <tr><th>IPFS CID</th><td class="hash-text">${d.blockchainIpfsCid || '-'}</td></tr>
+        <tr><th>Live IPFS SHA-256</th><td class="hash-text">${d.ipfsHash || 'Tidak tersedia / bukan CID dokumen'}</td></tr>
+      </table>`;
+  } catch (err) {
+    resEl.innerHTML = `<div class="alert alert-danger py-2 small">${err.message}</div>`;
+  }
+});
+
+async function openHistory(id) {
+  document.getElementById('historyItemId').textContent = id;
+  document.getElementById('historyBody').innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Memuat riwayat...</td></tr>';
+  new bootstrap.Modal('#historyModal').show();
+  const res = await fetch(`/api/items/${encodeURIComponent(id)}/history`);
+  const list = await res.json();
+  document.getElementById('historyBody').innerHTML = list.map(h => {
+    const v = h.record || h.value || h;
+    return `
+      <tr>
+        <td class="small">${h.timestamp || v.updatedAt || '-'}</td>
+        <td class="hash-text" title="${h.txId}">${shortStr(h.txId, 10)}</td>
+        <td><span class="badge text-bg-light border text-dark">${v.ownerOrg || '-'}</span></td>
+        <td class="small">${v.currentLocation || '-'}</td>
+        <td><span class="badge text-bg-primary">${v.status || '-'}</span></td>
+        <td class="hash-text">${shortStr(v.ipfsCid, 8)}<br><span class="text-muted">${shortStr(v.docHash, 8)}</span></td>
+      </tr>`;
+  }).join('');
+}
+
+function openTransfer(id) {
+  document.getElementById('transferItemId').textContent = id;
+  document.getElementById('transferHiddenId').value = id;
+  new bootstrap.Modal('#transferModal').show();
+}
+
+document.getElementById('transferForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('transferHiddenId').value;
+  const fd = new FormData(e.target);
+  const res = await fetch(`/api/items/${encodeURIComponent(id)}/transfer`, { method: 'POST', body: fd });
+  const d = await res.json();
+  bootstrap.Modal.getInstance(document.getElementById('transferModal')).hide();
+  if (!res.ok) return showAlert('Transfer gagal: ' + d.error, 'danger');
+  showAlert(`Kepemilikan <b>${id}</b> berhasil ditransfer.`);
+  e.target.reset();
+  loadItems();
+});
+
+function openStatus(id) {
+  document.getElementById('statusItemId').textContent = id;
+  document.getElementById('statusHiddenId').value = id;
+  new bootstrap.Modal('#statusModal').show();
+}
+
+document.getElementById('statusForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('statusHiddenId').value;
+  const fd = new FormData(e.target);
+  const res = await fetch(`/api/items/${encodeURIComponent(id)}/status`, { method: 'POST', body: fd });
+  const d = await res.json();
+  bootstrap.Modal.getInstance(document.getElementById('statusModal')).hide();
+  if (!res.ok) return showAlert('Update gagal: ' + d.error, 'danger');
+  showAlert(`Status <b>${id}</b> berhasil diperbarui.`);
+  e.target.reset();
+  loadItems();
+});
+
+loadItems();
+</script>
+</body>
+</html>
+
