@@ -1,0 +1,39 @@
+# Hyperledger Fabric crypto materials & private keys
+organizations/
+**/msp/keystore/
+**/tls/server.key
+**/*_sk
+*.pem
+*.crt
+*.key
+
+# Fabric CA server state & database
+ca/*/fabric-ca-server/
+ca/fabric-ca-server/
+ca/client-*/
+
+# Channel genesis & artifacts
+channel-artifacts/*.block
+*.tar.gz
+
+# IPFS private swarm key & node data
+ipfs/swarm.key
+**/ipfs/data/
+**/ipfs/export/
+
+# Hyperledger Explorer runtime crypto & wallet
+explorer/crypto/
+explorer/wallet/
+explorer/pgdata/
+
+# Node.js / Web App
+webapp/node_modules/
+webapp/*.log
+*.log
+
+# Environment & OS files
+.env
+.env.local
+.DS_Store
+Thumbs.db
+
