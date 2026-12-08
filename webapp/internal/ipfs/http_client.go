@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -78,7 +79,45 @@ func (c *HTTPClient) Add(ctx context.Context, filename string, data []byte) (str
 	if parsed.Hash == "" {
 		return "", fmt.Errorf("ipfs add returned empty hash")
 	}
+	c.registerInMFS(ctx, parsed.Hash, filename)
 	return parsed.Hash, nil
+}
+
+// registerInMFS copies a pinned CID into IPFS MFS root (/) using the original filename,
+// falling back to a timestamp prefix only if that filename already exists in MFS.
+func (c *HTTPClient) registerInMFS(ctx context.Context, cid, filename string) {
+	base := filepath.Base(strings.ReplaceAll(strings.TrimSpace(filename), "\\", "/"))
+	if base == "" || base == "." || base == "/" {
+		base = "document"
+	}
+	if err := c.copyToMFS(ctx, cid, "/"+base); err != nil {
+		_ = c.copyToMFS(ctx, cid, fmt.Sprintf("/%d_%s", time.Now().UnixMilli(), base))
+	}
+}
+
+func (c *HTTPClient) copyToMFS(ctx context.Context, cid, dest string) error {
+	endpoint := fmt.Sprintf("/api/v0/files/cp?arg=%s&arg=%s",
+		url.QueryEscape("/ipfs/"+cid),
+		url.QueryEscape(dest),
+	)
+	return c.postEmpty(ctx, endpoint)
+}
+
+func (c *HTTPClient) postEmpty(ctx context.Context, pathAndQuery string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+pathAndQuery, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("ipfs %s returned status %d", pathAndQuery, resp.StatusCode)
+	}
+	return nil
 }
 
 // Cat retrieves raw object bytes for a validated CID from IPFS.

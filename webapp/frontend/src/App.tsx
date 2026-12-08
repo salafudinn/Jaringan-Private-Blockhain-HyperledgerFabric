@@ -79,27 +79,30 @@ export function App() {
 
   async function handleCreateItem(fd: FormData) {
     const res = await createItem(fd, requestCtx)
+    const ipfsNote = res.ipfsCid ? ` (IPFS CID: ${res.ipfsCid})` : ' (tanpa dokumen IPFS)'
     setAlert({
       type: 'success',
-      message: `Item ${res.itemId ?? ''} berhasil dicatat ke blockchain.`,
+      message: `Item ${res.itemId ?? ''} berhasil dicatat ke blockchain${ipfsNote}.`,
     })
     await loadItems(statusFilter)
   }
 
   async function handleTransfer(itemId: string, fd: FormData) {
-    await transferItem(itemId, fd, requestCtx)
+    const res = await transferItem(itemId, fd, requestCtx)
+    const ipfsNote = res.ipfsCid ? ` (IPFS CID: ${res.ipfsCid})` : ''
     setAlert({
       type: 'success',
-      message: `Kepemilikan ${itemId} berhasil ditransfer.`,
+      message: `Kepemilikan ${itemId} berhasil ditransfer${ipfsNote}.`,
     })
     await loadItems(statusFilter)
   }
 
   async function handleUpdateStatus(itemId: string, fd: FormData) {
-    await updateItemStatus(itemId, fd, requestCtx)
+    const res = await updateItemStatus(itemId, fd, requestCtx)
+    const ipfsNote = res.ipfsCid ? ` (IPFS CID: ${res.ipfsCid})` : ''
     setAlert({
       type: 'success',
-      message: `Status ${itemId} berhasil diperbarui.`,
+      message: `Status ${itemId} berhasil diperbarui${ipfsNote}.`,
     })
     await loadItems(statusFilter)
   }

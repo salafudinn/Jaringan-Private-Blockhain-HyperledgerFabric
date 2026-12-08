@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/valyala/fasthttp"
 
 	"supplychain-webapp/internal/model"
 	"supplychain-webapp/internal/validate"
@@ -29,6 +31,7 @@ func (h *APIHandler) CreateItem(c *fiber.Ctx) error {
 	if err != nil {
 		return h.writeError(c, err)
 	}
+	h.logger.Info("item created", "itemId", res.ItemID, "hasFile", input.File != nil, "ipfsCid", res.IPFSCID)
 	return c.Status(fiber.StatusCreated).JSON(res)
 }
 
@@ -109,6 +112,7 @@ func (h *APIHandler) TransferItem(c *fiber.Ctx) error {
 	if err != nil {
 		return h.writeError(c, err)
 	}
+	h.logger.Info("item transferred", "itemId", res.ItemID, "hasFile", doc != nil, "ipfsCid", res.IPFSCID)
 	return c.JSON(res)
 }
 
@@ -151,6 +155,7 @@ func (h *APIHandler) UpdateStatus(c *fiber.Ctx) error {
 	if err != nil {
 		return h.writeError(c, err)
 	}
+	h.logger.Info("item status updated", "itemId", res.ItemID, "status", statusVal, "hasFile", doc != nil, "ipfsCid", res.IPFSCID)
 	return c.JSON(res)
 }
 
@@ -174,10 +179,13 @@ func (h *APIHandler) VerifyItem(c *fiber.Ctx) error {
 func (h *APIHandler) readOptionalUpload(c *fiber.Ctx, required bool) (*model.UploadedDocument, error) {
 	fh, err := c.FormFile("file")
 	if err != nil {
-		if !required {
-			return nil, nil
+		if errors.Is(err, fasthttp.ErrMissingFile) {
+			if !required {
+				return nil, nil
+			}
+			return nil, &validate.ValidationError{Field: "file", Message: "a verification file is required"}
 		}
-		return nil, &validate.ValidationError{Field: "file", Message: "a verification file is required"}
+		return nil, &validate.ValidationError{Field: "file", Message: fmt.Sprintf("invalid file upload: %v", err)}
 	}
 	if fh.Size > h.cfg.MaxUploadBytes {
 		return nil, &validate.ValidationError{
