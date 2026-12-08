@@ -40,3 +40,29 @@ export function statusBadgeClasses(status: string): string {
       return 'bg-teal-50 text-teal-800 border-teal-200'
   }
 }
+
+export async function copyTextToClipboard(value: string): Promise<boolean> {
+  if (!value) return false
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value)
+      return true
+    }
+  } catch {
+    // Fallback below for non-HTTPS origins.
+  }
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = value
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return ok
+  } catch {
+    return false
+  }
+}

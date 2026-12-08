@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import type { SupplyItem } from '../types/supplychain'
-import { isValidCIDFormat, statusBadgeClasses, truncateMiddle } from '../utils/format'
+import { copyTextToClipboard, isValidCIDFormat, statusBadgeClasses, truncateMiddle } from '../utils/format'
 
 const STATUS_FILTERS = ['ALL', 'CREATED', 'IN_TRANSIT', 'DELIVERED', 'VERIFIED', 'QUARANTINED']
 
@@ -57,12 +57,9 @@ export function LedgerTable({
   })
 
   async function handleCopy(key: string, value: string) {
-    try {
-      await navigator.clipboard.writeText(value)
+    if (await copyTextToClipboard(value)) {
       setCopiedKey(key)
       setTimeout(() => setCopiedKey(null), 1500)
-    } catch {
-      // Clipboard API may be unavailable on non-HTTPS origins.
     }
   }
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import { fetchItemHistory } from '../api/client'
 import type { HistoryRecord, SupplyItem } from '../types/supplychain'
-import { formatTimestamp, statusBadgeClasses, truncateMiddle } from '../utils/format'
+import { copyTextToClipboard, formatTimestamp, statusBadgeClasses, truncateMiddle } from '../utils/format'
 import { ModalShell } from './ModalShell'
 
 interface HistoryModalProps {
@@ -13,6 +14,14 @@ export function HistoryModal({ item, onClose }: HistoryModalProps) {
   const [records, setRecords] = useState<HistoryRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+
+  async function handleCopy(key: string, value: string) {
+    if (await copyTextToClipboard(value)) {
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(null), 1500)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -71,7 +80,23 @@ export function HistoryModal({ item, onClose }: HistoryModalProps) {
                         {formatTimestamp(rec.timestamp || val?.updatedAt)}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-slate-600" title={rec.txId}>
-                        {truncateMiddle(rec.txId, 8, 6)}
+                        <div className="flex items-center gap-1.5">
+                          <span>{truncateMiddle(rec.txId, 8, 6)}</span>
+                          {rec.txId && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(`tx-${rec.txId}`, rec.txId)}
+                              title="Salin TxID"
+                              className="text-slate-400 hover:text-slate-700"
+                            >
+                              {copiedKey === `tx-${rec.txId}` ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="font-medium text-slate-800">{val?.ownerOrg || '-'}</div>
@@ -90,8 +115,40 @@ export function HistoryModal({ item, onClose }: HistoryModalProps) {
                         </span>
                       </td>
                       <td className="px-4 py-2.5 font-mono text-[11px] text-slate-600">
-                        <div>{truncateMiddle(val?.ipfsCid, 8, 6)}</div>
-                        <div className="text-slate-400">{truncateMiddle(val?.docHash, 8, 6)}</div>
+                        <div className="flex items-center gap-1.5" title={val?.ipfsCid}>
+                          <span>{truncateMiddle(val?.ipfsCid, 8, 6)}</span>
+                          {val?.ipfsCid && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(`cid-${rec.txId}`, val.ipfsCid)}
+                              title="Salin IPFS CID"
+                              className="text-slate-400 hover:text-slate-700"
+                            >
+                              {copiedKey === `cid-${rec.txId}` ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-slate-400" title={val?.docHash}>
+                          <span>{truncateMiddle(val?.docHash, 8, 6)}</span>
+                          {val?.docHash && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(`sha-${rec.txId}`, val.docHash)}
+                              title="Salin SHA-256"
+                              className="text-slate-400 hover:text-slate-700"
+                            >
+                              {copiedKey === `sha-${rec.txId}` ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )
