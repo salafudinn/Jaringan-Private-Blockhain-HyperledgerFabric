@@ -26,8 +26,12 @@ explorer/crypto/
 explorer/wallet/
 explorer/pgdata/
 
-# Node.js / Web App
-webapp/node_modules/
+# Web App (Go Fiber + React/Vite)
+webapp/frontend/node_modules/
+webapp/bin/
+webapp/data/
+webapp/*.exe
+webapp/supplychain-webapp
 webapp/*.log
 *.log
 
