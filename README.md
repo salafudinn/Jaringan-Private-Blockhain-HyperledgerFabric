@@ -15,11 +15,13 @@ fabric-ipfs-supplychain/
 │       ├── go.mod
 │       ├── main.go
 │       └── Dockerfile
-├── webapp/                                # Aplikasi Web SupplyChain Ledger (Node.js + Bootstrap 5)
-│   ├── package.json
-│   ├── server.js
-│   └── public/
-│       └── index.html
+├── webapp/                                # Aplikasi Web SupplyChain Ledger (Go Fiber + React + Tailwind)
+│   ├── .env.example
+│   ├── go.mod
+│   ├── Makefile
+│   ├── cmd/server/main.go
+│   ├── internal/
+│   └── frontend/                          # UI React + Vite + TypeScript (di-embed ke binary Go)
 ├── vm1-orderer-org3-monitoring/           # Konfigurasi VM1 (Orderer, CA, Org3, IPFS, Explorer, Monitoring)
 │   ├── docker-compose-ca.yaml
 │   ├── docker-compose-ca-org3.yaml
@@ -71,7 +73,7 @@ fabric-ipfs-supplychain/
 
 ```mermaid
 flowchart TB
-  Browser["Browser Pengguna / Auditor"] -->|HTTP :3000| WebApp["Web App SupplyChain (VM2 - Node.js)"]
+  Browser["Browser Pengguna / Auditor"] -->|HTTP :3000| WebApp["Web App SupplyChain (VM2 - Go Fiber)"]
   Browser -->|HTTP :8081| Explorer["Hyperledger Explorer (VM1)"]
   Browser -->|HTTP :3001| Grafana["Grafana (VM1)"]
   Browser -->|HTTP :9090| Prom["Prometheus (VM1)"]
@@ -322,8 +324,16 @@ Kode sumber berada pada folder [`chaincode/supplychain/`](chaincode/supplychain/
 2. Buat `metadata.json` (`type: ccaas`) dan `connection.json` per organisasi, install ke 9 peer, jalankan 3 kontainer `supplychain.org{1,2,3}.example.com`, lalu `approveformyorg` dari tiap org dan `commit` definisi chaincode ke `medicalchannel`.
 
 ### Langkah 3.7 — Menjalankan Web App SupplyChain Ledger (VM2)
-Kode sumber berada pada folder [`webapp/`](webapp/).
-Salin ke `/root/blockchain/webapp` di VM2, jalankan `npm install`, lalu jalankan `node server.js` (listen pada port `3000`).
+Kode sumber berada pada folder [`webapp/`](webapp/) (backend **Go Fiber** + UI **React/Vite/Tailwind** yang ter-embed dalam satu binary).
+Salin ke `/root/blockchain/webapp` di VM2, salin `.env.example` menjadi `.env` dengan `APP_MODE=fabric` dan path sertifikat Org1, lalu build & jalankan:
+```bash
+cd /root/blockchain/webapp
+cp .env.example .env
+# Edit .env: set APP_MODE=fabric serta path sertifikat Fabric/IPFS bila berbeda
+go build -o supplychain-webapp ./cmd/server
+./supplychain-webapp
+```
+*(Opsional: jika mengubah kode UI di `webapp/frontend/`, jalankan `npm install && npm run build` di dalam `webapp/frontend/` sebelum `go build`.)*
 
 ### Langkah 3.8 — Memasang Hyperledger Explorer (VM1)
 Konfigurasi berada pada folder [`vm1-orderer-org3-monitoring/explorer/`](vm1-orderer-org3-monitoring/explorer/).
